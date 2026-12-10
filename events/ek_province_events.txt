@@ -493,6 +493,75 @@ province_event = {
 			fighters_guild_tamriel = { save_event_target_as = cultural_guild }
 		}
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov1_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov1_generic_quest_giver
+				}
+			}
+		}
+		
+		clear_event_target = kprov1_cultural_quest_giver
+		if = {
+			limit = {
+				event_target:cultural_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:cultural_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov1_cultural_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov1_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+						society_member_of = event_target:cultural_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov1_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { combat_rating = 60 } }
@@ -515,42 +584,18 @@ province_event = {
 		custom_tooltip = { text = HireFightersTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov1_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.10 }
-				}
+			event_target:kprov1_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.10 }
 			}
 		}
+
 	}
 	
 	## Hire Cultural Guild
@@ -564,59 +609,27 @@ province_event = {
 				region = nirn_tamriel_hammerfell
 				region = nirn_yokuda
 			}
-			event_target:cultural_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov1_cultural_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 15 #The AI prefers to use its cultural guild
 		}
 		hidden_tooltip = {
-			event_target:cultural_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.10 }
-				}
+			event_target:kprov1_cultural_quest_giver = {
+				society_quest_event = { id = ekguildquests.10 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				OR = {
-					society_member_of = event_target:generic_guild
-					society_member_of = event_target:cultural_guild
-				}
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov1_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -640,7 +653,13 @@ province_event = {
 			duration = 7300
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov1_can_hire_self
+			}
+		}
 	}
 }
 #Falmer
@@ -696,6 +715,75 @@ province_event = {
 			fighters_guild_tamriel = { save_event_target_as = cultural_guild }
 		}
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov2_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov2_generic_quest_giver
+				}
+			}
+		}
+		
+		clear_event_target = kprov2_cultural_quest_giver
+		if = {
+			limit = {
+				event_target:cultural_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:cultural_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov2_cultural_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov2_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+						society_member_of = event_target:cultural_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov2_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { combat_rating = 60 } }
@@ -718,42 +806,18 @@ province_event = {
 		custom_tooltip = { text = HireFightersTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov2_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.20 }
-				}
+			event_target:kprov2_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.20 }
 			}
 		}
+
 	}
 	
 	## Hire Cultural Guild
@@ -767,59 +831,27 @@ province_event = {
 				region = nirn_tamriel_hammerfell
 				region = nirn_yokuda
 			}
-			event_target:cultural_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov2_cultural_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 15 #The AI prefers to use its cultural guild
 		}
 		hidden_tooltip = {
-			event_target:cultural_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.20 }
-				}
+			event_target:kprov2_cultural_quest_giver = {
+				society_quest_event = { id = ekguildquests.20 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				OR = {
-					society_member_of = event_target:generic_guild
-					society_member_of = event_target:cultural_guild
-				}
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov2_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -843,7 +875,13 @@ province_event = {
 			duration = 7300
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov2_can_hire_self
+			}
+		}
 	}
 }
 #Skeevers
@@ -899,6 +937,75 @@ province_event = {
 			fighters_guild_tamriel = { save_event_target_as = cultural_guild }
 		}
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov3_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov3_generic_quest_giver
+				}
+			}
+		}
+		
+		clear_event_target = kprov3_cultural_quest_giver
+		if = {
+			limit = {
+				event_target:cultural_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:cultural_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov3_cultural_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov3_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+						society_member_of = event_target:cultural_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov3_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { combat_rating = 60 } }
@@ -921,42 +1028,18 @@ province_event = {
 		custom_tooltip = { text = HireFightersTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov3_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.30 }
-				}
+			event_target:kprov3_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.30 }
 			}
 		}
+
 	}
 	
 	## Hire Cultural Guild
@@ -970,59 +1053,27 @@ province_event = {
 				region = nirn_tamriel_hammerfell
 				region = nirn_yokuda
 			}
-			event_target:cultural_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov3_cultural_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 15 #The AI prefers to use its cultural guild
 		}
 		hidden_tooltip = {
-			event_target:cultural_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.30 }
-				}
+			event_target:kprov3_cultural_quest_giver = {
+				society_quest_event = { id = ekguildquests.30 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				OR = {
-					society_member_of = event_target:generic_guild
-					society_member_of = event_target:cultural_guild
-				}
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov3_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -1046,7 +1097,13 @@ province_event = {
 			duration = 1825
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov3_can_hire_self
+			}
+		}
 	}
 }
 #Kwama
@@ -1082,6 +1139,51 @@ province_event = {
 		
 		# Check which cultural guild can be called
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov4_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov4_generic_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov4_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov4_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { stewardship = 12 } }
@@ -1104,56 +1206,27 @@ province_event = {
 		custom_tooltip = { text = HireMerchantsTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov4_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.40 }
-				}
+			event_target:kprov4_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.40 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				society_member_of = event_target:generic_guild
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov4_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -1177,7 +1250,13 @@ province_event = {
 			duration = 4015
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov4_can_hire_self
+			}
+		}
 	}
 }
 #Trolls
@@ -1233,6 +1312,75 @@ province_event = {
 			fighters_guild_tamriel = { save_event_target_as = cultural_guild }
 		}
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov5_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov5_generic_quest_giver
+				}
+			}
+		}
+		
+		clear_event_target = kprov5_cultural_quest_giver
+		if = {
+			limit = {
+				event_target:cultural_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:cultural_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov5_cultural_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov5_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+						society_member_of = event_target:cultural_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov5_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { combat_rating = 60 } }
@@ -1255,42 +1403,18 @@ province_event = {
 		custom_tooltip = { text = HireFightersTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov5_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.50 }
-				}
+			event_target:kprov5_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.50 }
 			}
 		}
+
 	}
 	
 	## Hire Cultural Guild
@@ -1304,59 +1428,27 @@ province_event = {
 				region = nirn_tamriel_hammerfell
 				region = nirn_yokuda
 			}
-			event_target:cultural_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov5_cultural_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 15 #The AI prefers to use its cultural guild
 		}
 		hidden_tooltip = {
-			event_target:cultural_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.50 }
-				}
+			event_target:kprov5_cultural_quest_giver = {
+				society_quest_event = { id = ekguildquests.50 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				OR = {
-					society_member_of = event_target:generic_guild
-					society_member_of = event_target:cultural_guild
-				}
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov5_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -1380,7 +1472,13 @@ province_event = {
 			duration = 4015
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov5_can_hire_self
+			}
+		}
 	}
 }
 #Giants
@@ -1436,6 +1534,75 @@ province_event = {
 			fighters_guild_tamriel = { save_event_target_as = cultural_guild }
 		}
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov6_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov6_generic_quest_giver
+				}
+			}
+		}
+		
+		clear_event_target = kprov6_cultural_quest_giver
+		if = {
+			limit = {
+				event_target:cultural_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:cultural_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov6_cultural_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov6_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+						society_member_of = event_target:cultural_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov6_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { combat_rating = 60 } }
@@ -1458,42 +1625,18 @@ province_event = {
 		custom_tooltip = { text = HireFightersTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov6_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.60 }
-				}
+			event_target:kprov6_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.60 }
 			}
 		}
+
 	}
 	
 	## Hire Cultural Guild
@@ -1507,59 +1650,27 @@ province_event = {
 				region = nirn_tamriel_hammerfell
 				region = nirn_yokuda
 			}
-			event_target:cultural_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov6_cultural_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 15 #The AI prefers to use its cultural guild
 		}
 		hidden_tooltip = {
-			event_target:cultural_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.60 }
-				}
+			event_target:kprov6_cultural_quest_giver = {
+				society_quest_event = { id = ekguildquests.60 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				OR = {
-					society_member_of = event_target:generic_guild
-					society_member_of = event_target:cultural_guild
-				}
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov6_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -1583,7 +1694,13 @@ province_event = {
 			duration = 8760
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov6_can_hire_self
+			}
+		}
 	}
 }
 #Lycans
@@ -1637,6 +1754,75 @@ province_event = {
 			fighters_guild_tamriel = { save_event_target_as = cultural_guild }
 		}
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov7_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov7_generic_quest_giver
+				}
+			}
+		}
+		
+		clear_event_target = kprov7_cultural_quest_giver
+		if = {
+			limit = {
+				event_target:cultural_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:cultural_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov7_cultural_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov7_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+						society_member_of = event_target:cultural_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov7_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { combat_rating = 60 } }
@@ -1659,42 +1845,18 @@ province_event = {
 		custom_tooltip = { text = HireFightersTooltip }
 		trigger = {
 			owner = { wealth = 75 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov7_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.70 }
-				}
+			event_target:kprov7_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.70 }
 			}
 		}
+
 	}
 	
 	## Hire Cultural Guild
@@ -1708,59 +1870,27 @@ province_event = {
 				region = nirn_tamriel_hammerfell
 				region = nirn_yokuda
 			}
-			event_target:cultural_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov7_cultural_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 15 #The AI prefers to use its cultural guild
 		}
 		hidden_tooltip = {
-			event_target:cultural_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.70 }
-				}
+			event_target:kprov7_cultural_quest_giver = {
+				society_quest_event = { id = ekguildquests.70 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				OR = {
-					society_member_of = event_target:generic_guild
-					society_member_of = event_target:cultural_guild
-				}
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov7_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -1784,7 +1914,13 @@ province_event = {
 			duration = 8760
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov7_can_hire_self
+			}
+		}
 	}
 }
 #Undead
@@ -1840,6 +1976,75 @@ province_event = {
 			fighters_guild_tamriel = { save_event_target_as = cultural_guild }
 		}
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov8_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov8_generic_quest_giver
+				}
+			}
+		}
+		
+		clear_event_target = kprov8_cultural_quest_giver
+		if = {
+			limit = {
+				event_target:cultural_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:cultural_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov8_cultural_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov8_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+						society_member_of = event_target:cultural_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov8_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { combat_rating = 60 } }
@@ -1862,42 +2067,18 @@ province_event = {
 		custom_tooltip = { text = HireFightersTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov8_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.80 }
-				}
+			event_target:kprov8_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.80 }
 			}
 		}
+
 	}
 	
 	## Hire Cultural Guild
@@ -1911,59 +2092,27 @@ province_event = {
 				region = nirn_tamriel_hammerfell
 				region = nirn_yokuda
 			}
-			event_target:cultural_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov8_cultural_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 15 #The AI prefers to use its cultural guild
 		}
 		hidden_tooltip = {
-			event_target:cultural_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.80 }
-				}
+			event_target:kprov8_cultural_quest_giver = {
+				society_quest_event = { id = ekguildquests.80 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				OR = {
-					society_member_of = event_target:generic_guild
-					society_member_of = event_target:cultural_guild
-				}
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov8_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -1987,7 +2136,13 @@ province_event = {
 			duration = 6570
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov8_can_hire_self
+			}
+		}
 	}
 }
 #Bandits ~ highway_robber_band
@@ -2043,6 +2198,75 @@ province_event = {
 			fighters_guild_tamriel = { save_event_target_as = cultural_guild }
 		}
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov9_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov9_generic_quest_giver
+				}
+			}
+		}
+		
+		clear_event_target = kprov9_cultural_quest_giver
+		if = {
+			limit = {
+				event_target:cultural_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:cultural_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov9_cultural_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov9_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+						society_member_of = event_target:cultural_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov9_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { combat_rating = 60 } }
@@ -2065,42 +2289,18 @@ province_event = {
 		custom_tooltip = { text = HireFightersTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov9_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.90 }
-				}
+			event_target:kprov9_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.90 }
 			}
 		}
+
 	}
 	
 	## Hire Cultural Guild
@@ -2114,59 +2314,27 @@ province_event = {
 				region = nirn_tamriel_hammerfell
 				region = nirn_yokuda
 			}
-			event_target:cultural_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov9_cultural_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 15 #The AI prefers to use its cultural guild
 		}
 		hidden_tooltip = {
-			event_target:cultural_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.90 }
-				}
+			event_target:kprov9_cultural_quest_giver = {
+				society_quest_event = { id = ekguildquests.90 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				OR = {
-					society_member_of = event_target:generic_guild
-					society_member_of = event_target:cultural_guild
-				}
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov9_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -2190,7 +2358,13 @@ province_event = {
 			duration = 2190
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov9_can_hire_self
+			}
+		}
 	}
 }
 #Smugglers
@@ -2240,6 +2414,75 @@ province_event = {
 			thieves_guild_tamriel = { save_event_target_as = cultural_guild }
 		}
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov10_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov10_generic_quest_giver
+				}
+			}
+		}
+		
+		clear_event_target = kprov10_cultural_quest_giver
+		if = {
+			limit = {
+				event_target:cultural_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:cultural_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov10_cultural_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov10_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+						society_member_of = event_target:cultural_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov10_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { diplomacy = 12 } }
@@ -2262,42 +2505,18 @@ province_event = {
 		custom_tooltip = { text = HireThievesTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov10_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.100 }
-				}
+			event_target:kprov10_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.100 }
 			}
 		}
+
 	}
 	
 	## Hire Cultural Guild
@@ -2314,59 +2533,27 @@ province_event = {
 					culture = dunmer
 				}
 			}
-			event_target:cultural_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov10_cultural_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 15 #The AI prefers to use its cultural guild
 		}
 		hidden_tooltip = {
-			event_target:cultural_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.100 }
-				}
+			event_target:kprov10_cultural_quest_giver = {
+				society_quest_event = { id = ekguildquests.100 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				OR = {
-					society_member_of = event_target:generic_guild
-					society_member_of = event_target:cultural_guild
-				}
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov10_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -2390,7 +2577,13 @@ province_event = {
 			duration = 3285
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov10_can_hire_self
+			}
+		}
 	}
 }
 #Thieves - Unaffiliated Thieves
@@ -2440,6 +2633,75 @@ province_event = {
 			thieves_guild_tamriel = { save_event_target_as = cultural_guild }
 		}
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov11_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov11_generic_quest_giver
+				}
+			}
+		}
+		
+		clear_event_target = kprov11_cultural_quest_giver
+		if = {
+			limit = {
+				event_target:cultural_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:cultural_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov11_cultural_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov11_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+						society_member_of = event_target:cultural_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov11_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { combat_rating = 48 } }
@@ -2462,42 +2724,18 @@ province_event = {
 		custom_tooltip = { text = HireThievesTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov11_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.110 }
-				}
+			event_target:kprov11_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.110 }
 			}
 		}
+
 	}
 	
 	## Hire Cultural Guild
@@ -2514,59 +2752,27 @@ province_event = {
 					culture = dunmer
 				}
 			}
-			event_target:cultural_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov11_cultural_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 15 #The AI prefers to use its cultural guild
 		}
 		hidden_tooltip = {
-			event_target:cultural_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.110 }
-				}
+			event_target:kprov11_cultural_quest_giver = {
+				society_quest_event = { id = ekguildquests.110 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				OR = {
-					society_member_of = event_target:generic_guild
-					society_member_of = event_target:cultural_guild
-				}
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov11_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -2590,7 +2796,13 @@ province_event = {
 			duration = 2555
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov11_can_hire_self
+			}
+		}
 	}
 }
 #Homeless
@@ -2626,6 +2838,51 @@ province_event = {
 		
 		# Check which cultural guild can be called
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov12_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov12_generic_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov12_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov12_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { stewardship = 12 } }
@@ -2648,56 +2905,27 @@ province_event = {
 		custom_tooltip = { text = HireMerchantsTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov12_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.120 }
-				}
+			event_target:kprov12_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.120 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				society_member_of = event_target:generic_guild
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov12_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -2721,7 +2949,13 @@ province_event = {
 			duration = 2190
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov12_can_hire_self
+			}
+		}
 	}
 }
 #Adventurers
@@ -2868,6 +3102,51 @@ province_event = {
 		
 		# Check which cultural guild can be called
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov15_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov15_generic_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov15_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov15_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { stewardship = 12 } }
@@ -2888,56 +3167,27 @@ province_event = {
 		custom_tooltip = { text = HireMerchantsTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov15_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.150 }
-				}
+			event_target:kprov15_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.150 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				society_member_of = event_target:generic_guild
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov15_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -2961,7 +3211,13 @@ province_event = {
 			duration = 4015
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov15_can_hire_self
+			}
+		}
 	}
 }
 #Adventurers Boost local economy
@@ -3300,6 +3556,75 @@ province_event = {
 			fighters_guild_tamriel = { save_event_target_as = cultural_guild }
 		}
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov18_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov18_generic_quest_giver
+				}
+			}
+		}
+		
+		clear_event_target = kprov18_cultural_quest_giver
+		if = {
+			limit = {
+				event_target:cultural_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:cultural_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov18_cultural_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov18_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+						society_member_of = event_target:cultural_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov18_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { combat_rating = 60 } }
@@ -3322,42 +3647,18 @@ province_event = {
 		custom_tooltip = { text = HireFightersTooltip }
 		trigger = {
 			owner = { wealth = 75 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov18_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.180 }
-				}
+			event_target:kprov18_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.180 }
 			}
 		}
+
 	}
 	
 	## Hire Cultural Guild
@@ -3371,59 +3672,27 @@ province_event = {
 				region = nirn_tamriel_hammerfell
 				region = nirn_yokuda
 			}
-			event_target:cultural_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov18_cultural_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 15 #The AI prefers to use its cultural guild
 		}
 		hidden_tooltip = {
-			event_target:cultural_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.180 }
-				}
+			event_target:kprov18_cultural_quest_giver = {
+				society_quest_event = { id = ekguildquests.180 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				OR = {
-					society_member_of = event_target:generic_guild
-					society_member_of = event_target:cultural_guild
-				}
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov18_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -3447,7 +3716,13 @@ province_event = {
 			duration = 8760
 		}
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov18_can_hire_self
+			}
+		}
 	}
 }
 #Sload
@@ -3633,6 +3908,51 @@ province_event = {
 		
 		# Check which cultural guild can be called
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov20_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov20_generic_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov20_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov20_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { learning = 15 } }
@@ -3655,56 +3975,27 @@ province_event = {
 		custom_tooltip = { text = HireMagesTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov20_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.190 }
-				}
+			event_target:kprov20_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.190 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				society_member_of = event_target:generic_guild
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov20_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -3728,7 +4019,13 @@ province_event = {
 			duration = 7300
 		}	
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov20_can_hire_self
+			}
+		}
 	}
 }
 # Propagandist
@@ -3764,6 +4061,51 @@ province_event = {
 		
 		# Check which cultural guild can be called
 		
+		# Pick the guild member who will handle the job here, not while
+		# option triggers/tooltips are being built. Iterating society
+		# members from the UI is what crashed these events.
+		clear_event_target = kprov21_generic_quest_giver
+		if = {
+			limit = {
+				event_target:generic_guild = { society_is_active = yes society_has_members = yes }
+			}
+			event_target:generic_guild = {
+				random_society_member = {
+					limit = {
+						has_any_quest = no
+						is_society_grandmaster = no
+						NOT = { has_character_modifier = quest_cooldown_timer }
+						is_adult = yes
+						prisoner = no
+						is_inaccessible_trigger = no
+						NOT = {
+							owns = ROOT
+						}
+					}
+					save_event_target_as = kprov21_generic_quest_giver
+				}
+			}
+		}
+		
+		if = {
+			limit = { owner = { always = yes } }
+			owner = { clr_character_flag = kprov21_can_hire_self }
+		}
+		if = {
+			limit = {
+				owner = {
+					OR = {
+						society_member_of = event_target:generic_guild
+					}
+					has_any_quest = no
+					is_adult = yes
+					prisoner = no
+					is_inaccessible_trigger = no
+				}
+			}
+			owner = { set_character_flag = kprov21_can_hire_self }
+		}
+		
 		# Assuming the character can deal with the infestation themselves, should the AI do it?
 		if = {
 			limit = { owner = { diplomacy = 15 } }
@@ -3786,56 +4128,27 @@ province_event = {
 		custom_tooltip = { text = HireScenaristsTooltip }
 		trigger = {
 			owner = { wealth = 50 }
-			event_target:generic_guild = {
-				society_is_active = yes
-				any_society_member = {
-					has_any_quest = no
-					is_society_grandmaster = no
-					NOT = { has_character_modifier = quest_cooldown_timer }
-					is_adult = yes
-					prisoner = no
-					is_inaccessible_trigger = no
-					NOT = {
-						owns = ROOT
-					}
-				}
-			}
+			event_target:kprov21_generic_quest_giver = { always = yes }
 		}
+
 		ai_chance = {
 			factor = 10
 		}
 		hidden_tooltip = {
-			event_target:generic_guild = {
-				random_society_member = {
-					limit = {
-						has_any_quest = no
-						is_society_grandmaster = no
-						NOT = { has_character_modifier = quest_cooldown_timer }
-						is_adult = yes
-						prisoner = no
-						is_inaccessible_trigger = no
-						NOT = {
-							owns = ROOT
-						}
-					}
-					society_quest_event = { id = ekguildquests.200 }
-				}
+			event_target:kprov21_generic_quest_giver = {
+				society_quest_event = { id = ekguildquests.200 }
 			}
 		}
+
 	}
 	
 	## Take care of it personally
 	option = {
 		name = HireSelf
 		trigger = {
-			owner = {
-				society_member_of = event_target:generic_guild
-				has_any_quest = no
-				is_adult = yes
-				prisoner = no
-				is_inaccessible_trigger = no
-			}
+			owner = { has_character_flag = kprov21_can_hire_self }
 		}
+
 		ai_chance = {
 			factor = 50
 			modifier = {
@@ -3859,6 +4172,12 @@ province_event = {
 			duration = 7300
 		}	
 		
-		owner = { clr_character_flag = should_hire_self }
+		if = {
+			limit = { owner = { always = yes } }
+			owner = {
+				clr_character_flag = should_hire_self
+				clr_character_flag = kprov21_can_hire_self
+			}
+		}
 	}
 }
